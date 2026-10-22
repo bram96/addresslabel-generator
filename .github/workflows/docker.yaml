@@ -3,6 +3,10 @@ name: Build and Push Docker Image
 on:
   push:
     branches: [main]
+  # Weekly rebuild picks up security fixes in the php:8.2-apache base image.
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -37,11 +41,14 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # Always :main, also for scheduled runs (default would be :nightly).
+          tags: type=raw,value=main
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
+          pull: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
